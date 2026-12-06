@@ -9,8 +9,6 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include <algorithm>
-#include <filesystem>
 
 namespace JN {
 
@@ -68,7 +66,7 @@ public:
         m_buffer.resize(static_cast<std::size_t>(m_width) * m_height * m_channels, 0);
     }
 
-    explicit ImageBuffer(std::string& filepath) {
+    explicit ImageBuffer(const std::string& filepath) {
         std::ifstream loaded_image(filepath, std::ios::binary);
         if (!loaded_image.is_open()) {
             throw std::runtime_error("Failed to open input file");
@@ -110,7 +108,7 @@ public:
 
     unsigned int get_width() const noexcept { return m_width; }
     unsigned int get_height() const noexcept { return m_height; }
-    unsigned int& get_channels() noexcept { return m_channels; }
+    unsigned int get_channels() const noexcept { return m_channels; }
 
     const std::vector<uint8_t>& buffer() const noexcept { return m_buffer; }
     std::vector<uint8_t>& buffer() noexcept { return m_buffer; }
@@ -124,6 +122,10 @@ public:
     }
 
     void saveToFile(const std::string& filepath) const {
+        if (m_channels != 1 && m_channels != 3) {
+            throw std::runtime_error("Only 1-channel (P5) and 3-channel (P6) images can be saved as Netpbm");
+        }
+
         std::ofstream output_file(filepath, std::ios::binary);
         if (!output_file.is_open()) {
             throw std::runtime_error("Failed to open output file for writing");
@@ -131,9 +133,14 @@ public:
 
         output_file << (m_channels == 3 ? "P6\n" : "P5\n");
         output_file << m_width << " " << m_height << "\n255\n";
-        
-        output_file.write(reinterpret_cast<const char*>(m_buffer.data()),
-              static_cast<std::streamsize>(m_buffer.size()));
+
+        output_file.write(
+            reinterpret_cast<const char*>(m_buffer.data()),
+            static_cast<std::streamsize>(m_buffer.size())
+        );
+        if (!output_file) {
+            throw std::runtime_error("Failed to write Netpbm pixel data");
+        }
     }
 };
 

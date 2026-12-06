@@ -1,34 +1,46 @@
 #pragma once
+
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
-#include <vector>
-#include <algorithm>
+
+#include "JN/ImageBuffer.hpp"
 
 namespace JN {
 
-void BrightnessFilter(std::vector<uint8_t>& img_buff, int factor) {
-    for (auto& channel : img_buff) {
-        double val = static_cast<double>(channel) + static_cast<double>(channel) * factor/100;
-        channel = static_cast<uint8_t>(std::clamp(static_cast<int>(val), 0, 255));
+inline ImageBuffer BrightnessFilter(const ImageBuffer& input, int delta) {
+    ImageBuffer output(input.get_width(), input.get_height(), input.get_channels());
+    const auto& src_buff = input.buffer();
+    auto& dst_buff = output.buffer();
+
+    for (std::size_t i = 0; i < src_buff.size(); ++i) {
+        int val = static_cast<int>(src_buff[i]) + delta;
+        dst_buff[i] = static_cast<uint8_t>(std::clamp(val, 0, 255));
     }
+    return output;
 }
 
+inline ImageBuffer GreyScaleFilter(const ImageBuffer& input) {
+    if (input.get_channels() == 1) {
+        return input;
+    }
+    if (input.get_channels() != 3) {
+        throw std::invalid_argument("GreyScaleFilter requires a 1-channel or 3-channel image");
+    }
 
-void GreyScaleFilter(std::vector<uint8_t>& img_buff) {
-    std::vector<uint8_t> grey_scale_buff;
-    if (img_buff.size() % 3 != 0) {
-        throw std::runtime_error("Invalid buffer size");
+    ImageBuffer output(input.get_width(), input.get_height(), 1);
+    const auto& src_buff = input.buffer();
+    auto& dst_buff = output.buffer();
+
+    for (std::size_t i = 0, dst_idx = 0; i < src_buff.size(); i += 3, ++dst_idx) {
+        double grey =
+            0.299 * src_buff[i] +
+            0.587 * src_buff[i + 1] +
+            0.114 * src_buff[i + 2];
+        dst_buff[dst_idx] = static_cast<uint8_t>(std::clamp(static_cast<int>(grey), 0, 255));
     }
-    for (size_t i = 0; i < img_buff.size(); i += 3) {
-        double grey = 
-            img_buff[i]   * 0.299 + 
-            img_buff[i+1] * 0.587 + 
-            img_buff[i+2] * 0.114;
-        grey_scale_buff.push_back(static_cast<uint8_t>(grey));
-    }
-    img_buff = std::move(grey_scale_buff);
+    return output;
 }
 
-
-}
+}  // namespace JN
