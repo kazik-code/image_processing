@@ -25,9 +25,9 @@ if(ENABLE_SANITIZERS)
     target_link_options(processing_lib INTERFACE -fsanitize=address,undefined)
 endif()
 
+
+
 add_executable(${PROJECT_NAME}
     source/main.cpp
-    source/ppm_P3_generator.cpp
-    source/ppm_P3_filter.cpp
 )
 target_link_libraries(${PROJECT_NAME} PRIVATE processing_lib)

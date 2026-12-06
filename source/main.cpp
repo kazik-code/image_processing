@@ -1,18 +1,32 @@
-#include <fstream>
+#include <exception>
+#include <iostream>
 
-#include "ppm_P3_filter.hpp"
-#include "ppm_P3_generator.hpp"
+#include "JN/ImageBuffer.hpp"
+#include "JN/ImageFilters.hpp"
 
 int main() {
-    std::ofstream generated_image("../images/image.ppm");
-    generate_P3_ppm(generated_image);
-    generated_image.close();
+    try {
+        JN::ImageBuffer image("../images/sample.ppm");
+        std::cout << "Image loaded successfully!\n"
+                  << "Width: " << image.get_width()
+                  << ", Height: " << image.get_height()
+                  << ", Channels: " << image.get_channels() << '\n';
 
-    std::ifstream image("../images/monument.ppm");
-    std::ofstream newimage("../images/monument_new.ppm");
-    filter_P3_ppm(image, newimage);
-    image.close();
-    newimage.close();
+        JN::ImageBuffer brightened = JN::BrightnessFilter(image, 50);
+        brightened.saveToFile("../images/sample_modified.ppm");
+        std::cout << "Modified image saved successfully!\n";
+
+        JN::ImageBuffer grey = JN::GreyScaleFilter(image);
+        grey.saveToFile("../images/sample_grey.pgm");
+        std::cout << "Greyscale image saved successfully!\n";
+
+        JN::ImageBuffer grey_bright = JN::BrightnessFilter(grey, 40);
+        grey_bright.saveToFile("../images/sample_grey_bright.pgm");
+        std::cout << "Greyscale + brightness image saved successfully!\n";
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << '\n';
+        return 1;
+    }
 
     return 0;
 }

@@ -11,4 +11,5 @@ docs/
 .vscode/
 .idea/
 *.ppm
+*.pgm
 .cache/
