@@ -12,17 +12,24 @@ int main() {
                   << ", Height: " << image.get_height()
                   << ", Channels: " << image.get_channels() << '\n';
 
-        JN::ImageBuffer brightened = JN::BrightnessFilter(image, 50);
-        brightened.saveToFile("../images/sample_modified.ppm");
-        std::cout << "Modified image saved successfully!\n";
+        const JN::BrightnessFilter brightness(50);
+        const JN::GreyScaleFilter greyscale;
+        const JN::InvertFilter invert;
 
-        JN::ImageBuffer grey = JN::GreyScaleFilter(image);
+        brightness.apply(image).saveToFile("../images/sample_bright.ppm");
+        std::cout << brightness.name() << " applied\n";
+
+        const JN::ImageBuffer grey = greyscale.apply(image);
         grey.saveToFile("../images/sample_grey.pgm");
-        std::cout << "Greyscale image saved successfully!\n";
+        std::cout << greyscale.name() << " applied\n";
 
-        JN::ImageBuffer grey_bright = JN::BrightnessFilter(grey, 40);
-        grey_bright.saveToFile("../images/sample_grey_bright.pgm");
-        std::cout << "Greyscale + brightness image saved successfully!\n";
+        invert.apply(image).saveToFile("../images/sample_invert.ppm");
+        std::cout << invert.name() << " applied\n";
+
+        // Polymorphism through a base-class reference:
+        const JN::Filter& generic = invert;
+        generic.apply(grey).saveToFile("../images/sample_grey_invert.pgm");
+        std::cout << generic.name() << " applied via Filter&\n";
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << '\n';
         return 1;
