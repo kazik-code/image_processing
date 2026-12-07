@@ -7,48 +7,9 @@
 #include <stdexcept>
 #include <string>
 
-#include "JN/ImageBuffer.hpp"
+#include "JN/Filter.hpp"
 
 namespace JN {
-
-// Level 1: abstract contract shared by every filter.
-class Filter {
-public:
-    virtual ~Filter() = default; 
-
-    [[nodiscard]] virtual ImageBuffer apply(const ImageBuffer& input) const = 0;
-    [[nodiscard]] virtual std::string name() const = 0;
-};
-
-// Level 2: shared pixel-by-pixel iteration (Template Method).
-// Derived classes only define how a single pixel is transformed.
-class PointFilter : public Filter {
-public:
-    [[nodiscard]] ImageBuffer apply(const ImageBuffer& input) const final {
-        const unsigned int in_channels = input.get_channels();
-        const unsigned int out_channels = outputChannels(in_channels);
-
-        ImageBuffer output(input.get_width(), input.get_height(), out_channels);
-        const auto& src_buff = input.buffer();
-        auto& dst_buff = output.buffer();
-
-        const std::size_t pixel_count = static_cast<std::size_t>(input.get_width()) * input.get_height();
-        for (std::size_t p = 0; p < pixel_count; ++p) {
-            std::span<const uint8_t> in_pixel(src_buff.data() + p * in_channels, in_channels);
-            std::span<uint8_t> out_pixel(dst_buff.data() + p * out_channels, out_channels);
-            transformPixel(in_pixel, out_pixel);
-        }
-        return output;
-    }
-
-protected:
-    // Default: filter keeps the channel count (e.g. Brightness, Invert).
-    [[nodiscard]] virtual unsigned int outputChannels(unsigned int in_channels) const {
-        return in_channels;
-    }
-
-    virtual void transformPixel(std::span<const uint8_t> in_pixel, std::span<uint8_t> out_pixel) const = 0;
-};
 
 // Level 3: concrete point filters.
 class BrightnessFilter final : public PointFilter {
@@ -101,6 +62,22 @@ private:
     void transformPixel(std::span<const uint8_t> in_pixel, std::span<uint8_t> out_pixel) const override {
         for (std::size_t c = 0; c < in_pixel.size(); ++c) {
             out_pixel[c] = static_cast<uint8_t>(255 - in_pixel[c]);
+        }
+    }
+};
+
+class ThresholdFilter final : public PointFilter {
+public:
+    explicit ThresholdFilter(uint8_t threshold) : m_threshold(threshold) {}
+
+    [[nodiscard]] std::string name() const override { return "Threshold"; }
+
+private:
+    uint8_t m_threshold;
+
+    void transformPixel(std::span<const uint8_t> in_pixel, std::span<uint8_t> out_pixel) const override {
+        for (std::size_t c = 0; c < in_pixel.size(); ++c) {
+            out_pixel[c] = (in_pixel[c] > m_threshold) ? uint8_t{255} : uint8_t{0};
         }
     }
 };

@@ -2,7 +2,7 @@
 #include <iostream>
 
 #include "JN/ImageBuffer.hpp"
-#include "JN/ImageFilters.hpp"
+#include "JN/PointFilters.hpp"
 
 int main() {
     try {
