@@ -1,6 +1,7 @@
 #include <exception>
 #include <iostream>
 
+#include "JN/Filter.hpp"
 #include "JN/ImageBuffer.hpp"
 #include "JN/PointFilters.hpp"
 
@@ -12,9 +13,12 @@ int main() {
                   << ", Height: " << image.get_height()
                   << ", Channels: " << image.get_channels() << '\n';
 
-        const JN::BrightnessFilter brightness(50);
+        const JN::BrightnessFilter brightness(10);
         const JN::GreyScaleFilter greyscale;
         const JN::InvertFilter invert;
+        const JN::ContrastFilter contrast(10000);
+        const JN::SepiaFilter sepia;
+        const JN::PosterizeFilter posterize(5);
 
         brightness.apply(image).saveToFile("../images/sample_bright.ppm");
         std::cout << brightness.name() << " applied\n";
@@ -30,8 +34,33 @@ int main() {
         const JN::Filter& generic = invert;
         generic.apply(grey).saveToFile("../images/sample_grey_invert.pgm");
         std::cout << generic.name() << " applied via Filter&\n";
+
+
+        contrast.apply(image).saveToFile("../images/sample_contrast.ppm");
+        std::cout << contrast.name() << " applied \n";
+
+        sepia.apply(brightness.apply(image)).saveToFile("../images/sample_sepia.ppm");
+        std::cout << sepia.name() << " applied \n";
+
+        posterize.apply(image).saveToFile("../images/basic_posterize.ppm");
+        std::cout << posterize.name() << " applied!\n";
+
+        posterize.apply(sepia.apply(brightness.apply(image))).saveToFile("../images/sepia_poster.ppm");
+
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << '\n';
+        // koniecznie musimy wypisywać jaki obiekt wyrzucił błąd
+        /*
+            jakub@Jakubs-MacBook-Air-2 build % /Users/jakub/PersonalProjects/image_processing/build/image_processing
+            Image loaded successfully!
+            Width: 640, Height: 426, Channels: 3
+            Error: Factor must be greater than zero  
+
+            zupełnie nie wiadomo z którym filtrem jest problem.
+            Najprościej byłoby wewnątrz metod poszczególnych klas wypisywać która klasa zgłasza problem
+            ale może jakaś mechanika wyjątków pozwoli to ogarnąć w bardziej elegancki sposób
+        */
+        
         return 1;
     }
 
