@@ -1,6 +1,5 @@
 #include <exception>
 #include <iostream>
-#include <string>
 
 #include "JN/FilterPipeline.hpp"
 #include "JN/ImageBuffer.hpp"
@@ -13,14 +12,8 @@ int main() {
                   << ", Height: " << image.get_height()
                   << ", Channels: " << image.get_channels() << '\n';
 
-        const auto filters = JN::initialize_filters();
-
-        for (const auto& filter : filters) {
-            auto output_image = filter->apply(image);
-            std::string output_extension = (output_image.get_channels() == 1) ? ".pgm" : ".ppm";
-            output_image.saveToFile("../images/output_images/" + filter->name() + output_extension);
-            std::cout << filter->name() << " applied\n";
-        }
+        JN::FilterPipeline pipeline;
+        pipeline.run(image, "../images/output_images/pipe_try.ppm");
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << '\n';
         return 1;

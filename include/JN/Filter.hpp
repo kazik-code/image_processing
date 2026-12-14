@@ -1,13 +1,29 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 
 #include "JN/ImageBuffer.hpp"
 
 namespace JN {
+
+struct ParameterInfo {
+    std::string name;
+    double min;
+    double max;
+    double current_value;
+};
+
+struct ParameterSetResult {
+    double applied_value;
+    bool clamped;
+};
 
 // Level 1: abstract contract shared by every filter.
 class Filter {
@@ -16,6 +32,30 @@ public:
 
     [[nodiscard]] virtual ImageBuffer apply(const ImageBuffer& input) const = 0;
     [[nodiscard]] virtual std::string name() const = 0;
+
+    [[nodiscard]] virtual std::optional<ParameterInfo> parameter_info() const {
+        return std::nullopt;
+    }
+
+    ParameterSetResult specify_parameter(double value) {
+        const auto info = parameter_info();
+        if (!info.has_value()) {
+            throw std::logic_error(name() + " does not accept parameters");
+        }
+        if (std::isnan(value)) {
+            throw std::invalid_argument(name() + ": Parameter value cannot be NaN");
+        }
+
+        const bool clamped = (value < info->min || value > info->max);
+        const double clamped_value = std::clamp(value, info->min, info->max);
+        const double applied_value = set_parameter_value(clamped_value);
+        return ParameterSetResult{applied_value, clamped};
+    }
+
+protected:
+    virtual double set_parameter_value(double /*value*/) {
+        throw std::logic_error(name() + " does not accept parameters");
+    }
 };
 
 // Level 2: shared pixel-by-pixel iteration (Template Method).
