@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -88,8 +89,8 @@ public:
     explicit ContrastFilter(double factor) { set_factor(factor); }
 
     void set_factor(double factor) {
-        if ( factor < 0 ) {
-            throw std::invalid_argument("Factor must be greater than zero");
+        if (factor < 0.0) {
+            throw std::invalid_argument(name() + ": Factor must be non-negative");
         }
 
         m_factor = factor;
@@ -138,17 +139,17 @@ public:
 
     explicit PosterizeFilter(unsigned int levels) { set_levels(levels); }
 
-    void set_levels(unsigned int levels) {
-        if ( levels < 2 || levels > 255 ) {
-            throw std::invalid_argument("Choose levels between [3, 254]");
+    void set_levels(unsigned int levels = 3) {
+        if (levels < 2 || levels > 255) {
+            throw std::invalid_argument(name() + ": Levels must be in range [2, 255]");
         }
 
         m_levels = levels;
     }
+
 private:
-    unsigned int m_levels {0};
+    unsigned int m_levels {2};
     void transformPixel(std::span<const uint8_t> in_pixel, std::span<uint8_t> out_pixel) const override {
-    
         double step = 255.0 / static_cast<double>(m_levels - 1);
         for (std::size_t c = 0; c < in_pixel.size(); ++c) {
             double bucket = std::round((static_cast<double>(in_pixel[c]) / 255.0) * static_cast<double>(m_levels - 1));
