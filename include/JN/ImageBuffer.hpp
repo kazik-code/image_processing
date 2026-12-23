@@ -24,14 +24,15 @@ private:
     }
 
     static void validateDimensions(unsigned int width, unsigned int height, unsigned int channels) {
+        static constexpr std::size_t kMaxPixels = 3840ULL * 2160ULL;  // ~8.3 MP (4K)
         if (width == 0 || height == 0) {
-            throw std::invalid_argument("Image dimensions must be greater than zero");
+            throw std::invalid_argument("ImageBuffer: Image dimensions must be greater than zero");
         }
-        if (width > 1920 || height > 1080) {
-            throw std::invalid_argument("Maximum resolution is FullHD (1920x1080)");
+        if (static_cast<std::size_t>(width) * height > kMaxPixels) {
+            throw std::invalid_argument("ImageBuffer: Image exceeds maximum allowed size (3840x2160 pixels)");
         }
         if (channels < 1 || channels > 4) {
-            throw std::invalid_argument("Channel count must be between 1 and 4");
+            throw std::invalid_argument("ImageBuffer: Channel count must be between 1 and 4");
         }
     }
 
@@ -42,13 +43,13 @@ private:
             static_cast<std::streamsize>(m_buffer.size())
         );
         if (!loaded_image) {
-            throw std::runtime_error("Invalid Netpbm pixel data");
+            throw std::runtime_error("ImageBuffer: Invalid Netpbm pixel data");
         }
     }
 
     std::size_t index(unsigned int x, unsigned int y, unsigned int channel) const {
         if (x >= m_width || y >= m_height || channel >= m_channels) {
-            throw std::out_of_range("Pixel coordinates or channel out of range");
+            throw std::out_of_range("ImageBuffer: Pixel coordinates or channel out of range");
         }
         return (static_cast<std::size_t>(y) * m_width + x) * m_channels + channel;
     }
@@ -69,13 +70,13 @@ public:
     explicit ImageBuffer(const std::string& filepath) {
         std::ifstream loaded_image(filepath, std::ios::binary);
         if (!loaded_image.is_open()) {
-            throw std::runtime_error("Failed to open input file");
+            throw std::runtime_error("ImageBuffer: Failed to open input file");
         }
 
         std::string type;
         skipComments(loaded_image);
         if (!(loaded_image >> type)) {
-            throw std::runtime_error("Failed to read Netpbm format header");
+            throw std::runtime_error("ImageBuffer: Failed to read Netpbm format header");
         }
 
         if (type == "P6") {
@@ -83,21 +84,21 @@ public:
         } else if (type == "P5") {
             m_channels = 1;
         } else {
-            throw std::runtime_error("Unsupported Netpbm format (expected P5 or P6)");
+            throw std::runtime_error("ImageBuffer: Unsupported Netpbm format (expected P5 or P6)");
         }
 
         std::array<unsigned int, 3> parameters {};
         for (auto& param : parameters) {
             skipComments(loaded_image);
             if (!(loaded_image >> param)) {
-                throw std::runtime_error("Error reading Netpbm header parameters");
+                throw std::runtime_error("ImageBuffer: Error reading Netpbm header parameters");
             }
         }
         loaded_image.get();
 
         auto [width, height, maxval] = parameters;
         if (maxval != 255) {
-            throw std::runtime_error("Unsupported maxval (only 255 is supported)");
+            throw std::runtime_error("ImageBuffer: Unsupported maxval (only 255 is supported)");
         }
 
         validateDimensions(width, height, m_channels);
@@ -123,12 +124,12 @@ public:
 
     void saveToFile(const std::string& filepath) const {
         if (m_channels != 1 && m_channels != 3) {
-            throw std::runtime_error("Only 1-channel (P5) and 3-channel (P6) images can be saved as Netpbm");
+            throw std::runtime_error("ImageBuffer: Only 1-channel (P5) and 3-channel (P6) images can be saved as Netpbm");
         }
 
         std::ofstream output_file(filepath, std::ios::binary);
         if (!output_file.is_open()) {
-            throw std::runtime_error("Failed to open output file for writing");
+            throw std::runtime_error("ImageBuffer: Failed to open output file for writing");
         }
 
         output_file << (m_channels == 3 ? "P6\n" : "P5\n");
@@ -139,7 +140,7 @@ public:
             static_cast<std::streamsize>(m_buffer.size())
         );
         if (!output_file) {
-            throw std::runtime_error("Failed to write Netpbm pixel data");
+            throw std::runtime_error("ImageBuffer: Failed to write Netpbm pixel data");
         }
     }
 };
