@@ -3,6 +3,7 @@
 #include <memory>
 #include <utility>
 
+#include "JN/ConvolutionFilters.hpp"
 #include "JN/FilterPipeline.hpp"
 #include "JN/ImageBuffer.hpp"
 #include "JN/InteractiveCLI.hpp"
@@ -28,6 +29,16 @@ int main() {
 
         ocr_preset->apply(image_text).saveToFile("../images/output_images/ocr_preset_output.ppm");
         std::cout << "OCR preset output saved to ../images/output_images/ocr_preset_output.ppm\n";
+
+        JN::ImageBuffer solid(64, 64);
+        for (auto& value : solid.buffer()) {
+            value = 200;
+        }
+        const JN::ImageBuffer black(64, 64);
+        const bool blur_ok = JN::GaussianBlurFilter(2.0).apply(solid).buffer() == solid.buffer();
+        const bool sobel_ok = JN::SobelFilter().apply(solid).buffer() == black.buffer();
+        std::cout << "Solid image after Gaussian Blur is unchanged: " << (blur_ok ? "OK" : "FAILED") << '\n'
+                  << "Solid image after Sobel is black: " << (sobel_ok ? "OK" : "FAILED") << '\n';
 
         JN::InteractiveCLI cli;
         cli.add_filter(std::move(ocr_preset));

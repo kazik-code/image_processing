@@ -8,6 +8,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "JN/ImageBuffer.hpp"
 
@@ -67,8 +68,8 @@ public:
         const unsigned int out_channels = outputChannels(in_channels);
 
         ImageBuffer output(input.get_width(), input.get_height(), out_channels);
-        const auto& src_buff = input.buffer();
-        auto& dst_buff = output.buffer();
+        const std::vector<uint8_t>& src_buff = input.buffer();
+        std::vector<uint8_t>& dst_buff = output.buffer();
 
         const std::size_t pixel_count = static_cast<std::size_t>(input.get_width()) * input.get_height();
         for (std::size_t p = 0; p < pixel_count; ++p) {
@@ -86,6 +87,52 @@ protected:
     }
 
     virtual void transformPixel(std::span<const uint8_t> in_pixel, std::span<uint8_t> out_pixel) const = 0;
+};
+
+// Level 2: shared neighbourhood iteration (Template Method).
+// Derived classes only define how a single output value is computed.
+class ConvolutionFilter : public Filter {
+public:
+    [[nodiscard]] ImageBuffer apply(const ImageBuffer& input) const final {
+        const unsigned int out_channels = outputChannels(input.get_channels());
+
+        ImageBuffer output(input.get_width(), input.get_height(), out_channels);
+        for (unsigned int y = 0; y < input.get_height(); ++y) {
+            for (unsigned int x = 0; x < input.get_width(); ++x) {
+                for (unsigned int c = 0; c < out_channels; ++c) {
+                    output.at(x, y, c) = computeValue(input, x, y, c);
+                }
+            }
+        }
+        return output;
+    }
+
+protected:
+    [[nodiscard]] virtual unsigned int outputChannels(unsigned int in_channels) const {
+        return in_channels;
+    }
+
+    [[nodiscard]] virtual uint8_t computeValue(const ImageBuffer& input, unsigned int x, unsigned int y,
+                                               unsigned int channel) const = 0;
+
+    // Edge handling: border pixels are repeated.
+    [[nodiscard]] static double convolve(const ImageBuffer& input, unsigned int x, unsigned int y,
+                                         unsigned int channel, const std::vector<double>& kernel, int radius) {
+        const int max_x = static_cast<int>(input.get_width()) - 1;
+        const int max_y = static_cast<int>(input.get_height()) - 1;
+
+        double sum = 0.0;
+        std::size_t k = 0;
+        for (int dy = -radius; dy <= radius; ++dy) {
+            const int src_y = std::clamp(static_cast<int>(y) + dy, 0, max_y);
+            for (int dx = -radius; dx <= radius; ++dx) {
+                const int src_x = std::clamp(static_cast<int>(x) + dx, 0, max_x);
+                sum += kernel[k] * input.at(static_cast<unsigned int>(src_x), static_cast<unsigned int>(src_y), channel);
+                ++k;
+            }
+        }
+        return sum;
+    }
 };
 
 }  // namespace JN

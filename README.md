@@ -1,6 +1,6 @@
 # Image Processing Engine (`namespace JN`)
 
-> **Status: Work in Progress** — currently working on 2D convolution filters.
+> **Status: Work in Progress** — next up: Otsu / adaptive thresholding.
 
 Lightweight C++20 image processing library and interactive CLI tool built from scratch with a focus on memory safety, clean OOP/generic design, and systems-level performance.
 
@@ -9,6 +9,7 @@ Lightweight C++20 image processing library and interactive CLI tool built from s
 - **Binary Netpbm I/O** — reading and writing **PPM (P6)** / **PGM (P5)** with header comment handling and strict validation.
 - **Filter Hierarchy (`Filter.hpp`)** — abstract `Filter` base class (parameter metadata, validation, clamping) and `PointFilter` Template Method iterating pixel-by-pixel via `std::span`.
 - **Point Filters (`PointFilters.hpp`)** — `BrightnessFilter`, `GreyScaleFilter`, `InvertFilter`, `ThresholdFilter`, `ContrastFilter`, `SepiaFilter`, and `PosterizeFilter`.
+- **Convolution Filters (`ConvolutionFilters.hpp`)** — `GaussianBlurFilter` (adjustable sigma) and `SobelFilter` (edge detection), built on a shared `ConvolutionFilter` base that repeats border pixels at the image edges.
 - **Composable Pipeline (`JN::FilterPipeline`)** — Composite `Filter` chaining any sequence of filters into reusable presets (e.g. basic OCR preprocessing: `GreyScale` → global `Threshold`).
 - **Interactive CLI (`JN::InteractiveCLI`)** — console loop for selecting filters or presets, configuring parameters, saving output after each step, and reverting changes (`r` to undo, `q` to quit).
 
@@ -62,7 +63,24 @@ Comparison on a real smartphone photo of a book page with uneven lighting (brigh
 
 ---
 
-### 3. Interactive Pipeline Example (Original + 5 Steps)
+### 3. Convolution Filters Showcase
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="images/readme/rysy_original.jpg" width="340" alt="Original" /><br /><sub><b>Original</b></sub></td>
+    <td align="center" valign="top"><img src="images/readme/conv_blur.jpg" width="340" alt="Gaussian Blur (3.0)" /><br /><sub><b>Gaussian Blur (3.0)</b><br />(fine detail smoothed out)</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="images/readme/conv_sobel.jpg" width="340" alt="GreyScale, then Sobel" /><br /><sub><b>GreyScale → Sobel</b><br />(every edge, including rock texture)</sub></td>
+    <td align="center" valign="top"><img src="images/readme/conv_blur_sobel.jpg" width="340" alt="Gaussian Blur (1.5), then GreyScale, then Sobel" /><br /><sub><b>Gaussian Blur (1.5) → GreyScale → Sobel</b><br />(less texture, main outlines remain)</sub></td>
+  </tr>
+</table>
+
+> **Sanity check:** a solid-colour image stays unchanged after Gaussian Blur and turns fully black after Sobel. Both cases are checked at startup in `source/main.cpp`.
+
+---
+
+### 4. Interactive Pipeline Example (Original + 6 Steps)
 
 Example CLI session chaining filters step by step:
 
@@ -73,6 +91,7 @@ flowchart LR
     C --> D["3. Invert"]
     D --> E["4. Brightness (-50)"]
     E --> F["5. GreyScale"]
+    F --> G["6. Sobel"]
 ```
 
 <table>
@@ -86,7 +105,10 @@ flowchart LR
   </tr>
   <tr>
     <td align="center"><img src="images/readme/pipe_step4_brightness.jpg" width="340" alt="4. Brightness (-50)" /><br /><sub><b>4. Brightness (-50)</b></sub></td>
-    <td align="center"><img src="images/readme/pipe_step5_greyscale.jpg" width="340" alt="5. GreyScale (final)" /><br /><sub><b>5. GreyScale (final)</b></sub></td>
+    <td align="center"><img src="images/readme/pipe_step5_greyscale.jpg" width="340" alt="5. GreyScale" /><br /><sub><b>5. GreyScale</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="images/readme/pipe_step6_sobel.jpg" width="690" alt="6. Sobel (final)" /><br /><sub><b>6. Sobel (final)</b><br />(posterized sky bands become contour lines)</sub></td>
   </tr>
 </table>
 
@@ -98,7 +120,7 @@ flowchart LR
 - [x] Binary PPM (P6) / PGM (P5) I/O & basic point filters
 - [x] OOP filter hierarchy (`Filter` → `PointFilter` → concrete filters) & `FilterPipeline`
 - [x] Basic OCR preprocessing preset (`GreyScale` → global `Threshold`)
-- [ ] **In progress:** 2D convolution filters (Gaussian Blur, Sobel edge detection)
+- [x] 2D convolution filters (Gaussian Blur, Sobel edge detection)
 - [ ] Otsu / adaptive thresholding for OCR under uneven lighting
 - [ ] Templated `ImageBuffer<T>` (`uint8_t`, `uint16_t`, `float`) + GoogleTest regression suite
 - [ ] Custom RAII buffer, cache-line aligned `rowPitch`, profiling
