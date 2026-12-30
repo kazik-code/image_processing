@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "JN/ConvolutionFilters.hpp"
 #include "JN/Filter.hpp"
 #include "JN/ImageBuffer.hpp"
 #include "JN/PointFilters.hpp"
@@ -108,6 +109,8 @@ private:
         filters.push_back(std::make_unique<ContrastFilter>());
         filters.push_back(std::make_unique<SepiaFilter>());
         filters.push_back(std::make_unique<PosterizeFilter>());
+        filters.push_back(std::make_unique<GaussianBlurFilter>());
+        filters.push_back(std::make_unique<SobelFilter>());
         return filters;
     }
 
